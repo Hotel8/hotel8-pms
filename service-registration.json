@@ -6,7 +6,8 @@
       "telemetry_property": {
         "slug": "pms",
         "name": "Hotel8:PMS Telemetry"
-      }
+      },
+      "exposure": "internal"
     }
   ]
 }
