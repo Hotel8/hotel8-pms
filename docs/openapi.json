@@ -570,7 +570,7 @@
         "operationId": "get_admin_ui",
         "responses": {
           "200": {
-            "description": "OK - RFW page definition rendered by Sentin8:Dash: the SDK envelope tagged response_type = page|redirect|error (page carries the AdminPage widget tree; error carries message + code). Defined by sentin8::rfw; not re-schemaed here.",
+            "description": "OK - SDUI page definition rendered by Sentin8:Dash: the SDK envelope tagged response_type = page|redirect|error (page carries the AdminPage widget tree; error carries message + code). Defined by sentin8::sdui; not re-schemaed here.",
             "content": {
               "application/json": {
                 "schema": {
@@ -597,11 +597,11 @@
         "tags": [
           "pms-admin"
         ],
-        "summary": "`GET /v1/admin/{resource}` - admin data for the RFW tables. Each resource\nmaps to its Shield `read` action; unknown resources 404.",
+        "summary": "`GET /v1/admin/{resource}` - admin data for the SDUI tables. Each resource\nmaps to its Shield `read` action; unknown resources 404.",
         "operationId": "get_admin_data",
         "responses": {
           "200": {
-            "description": "OK - resource-polymorphic admin read for the RFW DataTable. Shapes per resource: table resources (reservations, frontdesk, housekeeping, rates, blocks, events, profiles, companies, company_users, negotiated_rates) return {items: [row objects whose cells are all strings]} with per-resource column sets - reservations: id/confirmation_number/guest_name/status/check_in/check_out/num_rooms; frontdesk: id/confirmation_number/guest_name/status/room/checked_in_at; housekeeping: room_number/fo_status/status/assigned_to; rates: id/rate_plan_code/rate_plan_name/rate_category/currency_code/active/min_los/negotiated; blocks: id/block_code/block_name/blocked_rooms/status/start_date/end_date; events: id/event_code/event_name/event_type/status/start_date/end_date/expected_attendees; profiles: id/profile_type/guest_name/email/company_name/loyalty_number/vip_status; companies: id/company_name/email/sso_provider/credit_approvals; company_users: id/role_at_company/is_default/traveler_name/email; negotiated_rates: id/rate_plan_code/rate_plan_name/rate_category/currency_code/active/linked_companies. reports returns a JSON array of {date, reservations, guests}. settings returns {property_code, property_name, timezone, currency_code, languages}. overview returns {arrivals_today, departures_today, in_house, dirty_rooms}.",
+            "description": "OK - resource-polymorphic admin read for the SDUI DataTable. Shapes per resource: table resources (reservations, frontdesk, housekeeping, rates, blocks, events, profiles, companies, company_users, negotiated_rates) return {items: [row objects whose cells are all strings]} with per-resource column sets - reservations: id/confirmation_number/guest_name/status/check_in/check_out/num_rooms; frontdesk: id/confirmation_number/guest_name/status/room/checked_in_at; housekeeping: room_number/fo_status/status/assigned_to; rates: id/rate_plan_code/rate_plan_name/rate_category/currency_code/active/min_los/negotiated; blocks: id/block_code/block_name/blocked_rooms/status/start_date/end_date; events: id/event_code/event_name/event_type/status/start_date/end_date/expected_attendees; profiles: id/profile_type/guest_name/email/company_name/loyalty_number/vip_status; companies: id/company_name/email/sso_provider/credit_approvals; company_users: id/role_at_company/is_default/traveler_name/email; negotiated_rates: id/rate_plan_code/rate_plan_name/rate_category/currency_code/active/linked_companies. reports returns a JSON array of {date, reservations, guests}. settings returns {property_code, property_name, timezone, currency_code, languages}. overview returns {arrivals_today, departures_today, in_house, dirty_rooms}.",
             "content": {
               "application/json": {
                 "schema": {
@@ -626,7 +626,7 @@
         "tags": [
           "pms-admin"
         ],
-        "summary": "`POST /v1/admin/{resource}` - form-submit aliases. The RFW renderer only\nPOSTs; each alias calls the SAME public domain handler (shared business\nrules), so the admin surface can create/update/delete exactly what staff\ncan.",
+        "summary": "`POST /v1/admin/{resource}` - form-submit aliases. The SDUI renderer only\nPOSTs; each alias calls the SAME public domain handler (shared business\nrules), so the admin surface can create/update/delete exactly what staff\ncan.",
         "operationId": "submit_admin_data",
         "responses": {
           "200": {
@@ -2819,7 +2819,7 @@
         "tags": [
           "pms"
         ],
-        "summary": "`PUT .../kiosk-config` - admin RFW settings mutation (`hotel8:pms:admin`).",
+        "summary": "`PUT .../kiosk-config` - admin SDUI settings mutation (`hotel8:pms:admin`).",
         "operationId": "update_kiosk_config",
         "requestBody": {
           "content": {
@@ -5584,7 +5584,7 @@
           "widgets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RemoteWidget"
+              "$ref": "#/components/schemas/SduiWidget"
             },
             "description": "The root widget tree."
           }
@@ -9776,7 +9776,7 @@
       },
       "PolicyModeBody": {
         "type": "object",
-        "description": "`POST /v1/admin/policy-sets/{mode}` body (RFW row actions).",
+        "description": "`POST /v1/admin/policy-sets/{mode}` body (SDUI row actions).",
         "required": [
           "policy_set_name"
         ],
@@ -9879,7 +9879,7 @@
       },
       "PolicySetRow": {
         "type": "object",
-        "description": "One policy set in the list view (the RFW row shape).",
+        "description": "One policy set in the list view (the SDUI row shape).",
         "required": [
           "id",
           "policy_set_name",
@@ -9902,7 +9902,7 @@
           },
           "id": {
             "type": "string",
-            "description": "The set name; doubles as the RFW row id."
+            "description": "The set name; doubles as the SDUI row id."
           },
           "mode": {
             "type": "string",
@@ -11314,7 +11314,7 @@
           }
         }
       },
-      "RemoteWidget": {
+      "SduiWidget": {
         "oneOf": [
           {
             "type": "object",
@@ -11326,9 +11326,9 @@
               "children": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/RemoteWidget"
+                  "$ref": "#/components/schemas/SduiWidget"
                 },
-                "description": "Child widgets.\n\n`no_recursion` keeps the derive from forwarding the reference\ncollection back into [`RemoteWidget`]'s manual `ToSchema::schemas` -\nrecursion terminates at the `$ref` (see the RemoteWidget schema impl)."
+                "description": "Child widgets.\n\n`no_recursion` keeps the derive from forwarding the reference\ncollection back into [`SduiWidget`]'s manual `ToSchema::schemas` -\nrecursion terminates at the `$ref` (see the SduiWidget schema impl)."
               },
               "direction": {
                 "$ref": "#/components/schemas/ContainerDirection",
@@ -11549,9 +11549,9 @@
               "children": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/RemoteWidget"
+                  "$ref": "#/components/schemas/SduiWidget"
                 },
-                "description": "Card body widgets (`no_recursion` - see [`RemoteWidget`])."
+                "description": "Card body widgets (`no_recursion` - see [`SduiWidget`])."
               },
               "subtitle": {
                 "type": [
@@ -11653,9 +11653,9 @@
               "children": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/RemoteWidget"
+                  "$ref": "#/components/schemas/SduiWidget"
                 },
-                "description": "Child widgets (`no_recursion` - see [`RemoteWidget`])."
+                "description": "Child widgets (`no_recursion` - see [`SduiWidget`])."
               },
               "spacing": {
                 "type": "number",
@@ -11680,9 +11680,9 @@
               "children": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/RemoteWidget"
+                  "$ref": "#/components/schemas/SduiWidget"
                 },
-                "description": "Child widgets (`no_recursion` - see [`RemoteWidget`])."
+                "description": "Child widgets (`no_recursion` - see [`SduiWidget`])."
               },
               "spacing": {
                 "type": "number",
@@ -13557,9 +13557,9 @@
           "children": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RemoteWidget"
+              "$ref": "#/components/schemas/SduiWidget"
             },
-            "description": "Card body widgets (`no_recursion` - see [`RemoteWidget`])."
+            "description": "Card body widgets (`no_recursion` - see [`SduiWidget`])."
           },
           "subtitle": {
             "type": [
@@ -13620,9 +13620,9 @@
           "children": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RemoteWidget"
+              "$ref": "#/components/schemas/SduiWidget"
             },
-            "description": "Child widgets (`no_recursion` - see [`RemoteWidget`])."
+            "description": "Child widgets (`no_recursion` - see [`SduiWidget`])."
           },
           "spacing": {
             "type": "number",
@@ -13641,9 +13641,9 @@
           "children": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RemoteWidget"
+              "$ref": "#/components/schemas/SduiWidget"
             },
-            "description": "Child widgets.\n\n`no_recursion` keeps the derive from forwarding the reference\ncollection back into [`RemoteWidget`]'s manual `ToSchema::schemas` -\nrecursion terminates at the `$ref` (see the RemoteWidget schema impl)."
+            "description": "Child widgets.\n\n`no_recursion` keeps the derive from forwarding the reference\ncollection back into [`SduiWidget`]'s manual `ToSchema::schemas` -\nrecursion terminates at the `$ref` (see the SduiWidget schema impl)."
           },
           "direction": {
             "$ref": "#/components/schemas/ContainerDirection",
@@ -13903,9 +13903,9 @@
           "children": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RemoteWidget"
+              "$ref": "#/components/schemas/SduiWidget"
             },
-            "description": "Child widgets (`no_recursion` - see [`RemoteWidget`])."
+            "description": "Child widgets (`no_recursion` - see [`SduiWidget`])."
           },
           "spacing": {
             "type": "number",

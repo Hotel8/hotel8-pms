@@ -662,7 +662,7 @@ pub async fn get_kiosk_config(
     tag = "pms",
 )]
 
-/// `PUT .../kiosk-config` - admin RFW settings mutation (`hotel8:pms:admin`).
+/// `PUT .../kiosk-config` - admin SDUI settings mutation (`hotel8:pms:admin`).
 pub async fn update_kiosk_config(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,

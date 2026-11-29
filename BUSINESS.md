@@ -27,7 +27,7 @@
 | Rate & inventory control | Availability search (property and org-wide), sell limits, restriction gates |
 | Night audit (EOD) | Atomically roll up folios, reset housekeeping, roll inventory, no-show processing |
 | Reporting | Occupancy, revenue, and operations reports for the admin surface |
-| Admin console | 14 RFW pages (incl. the kiosk terminal config) + live data/submit endpoints behind every domain page, incl. the shared policy admin triplet |
+| Admin console | 14 SDUI pages (incl. the kiosk terminal config) + live data/submit endpoints behind every domain page, incl. the shared policy admin triplet |
 | Corporate accounts | Credit-approved payment methods (post-pay / bill-to-company), traveler company bindings, SSO-free first-admin provisioning, and company-scoped negotiated availability for eCorpBooking; hotel sales manages all of it on the Corporate admin page |
 | Walk-in booking | Express booking from the kiosk terminal - availability-gated, never oversells |
 | Guest communications | Confirmation/folio emails via Sentin8:Post |
@@ -144,7 +144,7 @@ reacts to.
    client-facing 4xx.
 3. Companion services (POS, loyalty, upsell, distrib, meta) react to every
    business fact change without polling PMS.
-4. Admin surfaces render and operate for all 14 pages via RFW, with live data
+4. Admin surfaces render and operate for all 14 pages via SDUI, with live data
    behind every domain table and working form submission.
 5. Night audit completes and produces the operational roll forward.
 6. During a Bus or Sys outage the service keeps accepting business traffic

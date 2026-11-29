@@ -11,7 +11,7 @@ Hotel8:PMS is the property-management core of the hotel8 vertical: it owns
 properties, room inventory, rate plans, reservations, front-desk operations,
 housekeeping, cashiering (folios), group blocks, banquet events, and the
 nightly end-of-day close. It exposes a public REST surface for channel-facing
-guest workloads and an RFW admin surface rendered by Sentin8:Dash, and it is
+guest workloads and an SDUI admin surface rendered by Sentin8:Dash, and it is
 the platform's canonical issuer of the hospitality domain events the other
 hotel8 services (POS, upsell, distrib, meta, loyalty) consume.
 
@@ -44,7 +44,7 @@ graph TD
         H --> AJ[(pms.audit_journal)]
         OB --> RELAY[Shell outbox relay]
         AJ --> PUSH[Shell audit pusher]
-        ADM[RFW admin endpoints /v1/admin/*] --> PE[Shield PolicyEngine]
+        ADM[SDUI admin endpoints /v1/admin/*] --> PE[Shield PolicyEngine]
         PE[Shield PolicyEngine] --> H
     end
     DB[(PostgreSQL 18 - db hotel8, schema pms)] --> H

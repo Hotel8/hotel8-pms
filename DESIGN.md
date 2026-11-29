@@ -15,7 +15,7 @@
 - Event family `pms` (stream family derived from the service role) - the
   reservation/inventory/housekeeping domain events consumed by POS, upsell,
   distrib, meta, loyalty.
-- RFW admin surface `/v1/admin/ui/*` + `/v1/admin/*` (13 pages incl. the
+- SDUI admin surface `/v1/admin/ui/*` + `/v1/admin/*` (13 pages incl. the
   Shield policy admin triplet).
 
 **Explicitly NOT owned (delegated):**
@@ -63,7 +63,7 @@ graph TD
     subgraph hotel8-pms
         subgraph API["API layer"]
             PUB[public /v1 routes]
-            RFW[/v1/admin/ui/* RFW definitions/]
+            SDUI[/v1/admin/ui/* SDUI definitions/]
             ADM[/v1/admin/* data endpoints/]
         end
         subgraph Domain
@@ -241,7 +241,7 @@ keys for the reservation); `pms.feedback` accepts one row per
 | Walk-in booking | `POST /v1/properties/{property_id}/walk-in` | kiosk express-booking: creates a `CONFIRMED` reservation (source `WALKIN`, channel `KIOSK`) from an available room type + guest name; the kiosk then check-ins via the normal route |
 | Corporate credit methods | `GET/POST/DELETE /v1/properties/{property_id}/companies/{profile_id}/payment-methods` | rows in `pms.company_payment_methods` - bill8 token references only; `approval` ∈ {`PENDING`, `POSTPAY`, `BILL_TO_COMPANY`, `REJECTED`}; eCorpCheckout surfaces the `POSTPAY`/`BILL_TO_COMPANY` set |
 | Company user binding | `GET/POST /v1/properties/{property_id}/companies/{profile_id}/users` | rows in `pms.company_users`; one traveler may belong to many companies - the session binds ONE active company per call (no org-wide bypass) |
-| Kiosk terminal config | `GET/PUT /v1/properties/{property_id}/kiosk-config` | one row per property (unique) - enabled modes (`CHECK_IN`,`CHECK_OUT`,`COLLECT_KEY`,`WALK_IN`), add-on package codes, lockdown flag, max key count; eKiosk reads it at bootstrap and gates its mode menu; admin RFW page edits it |
+| Kiosk terminal config | `GET/PUT /v1/properties/{property_id}/kiosk-config` | one row per property (unique) - enabled modes (`CHECK_IN`,`CHECK_OUT`,`COLLECT_KEY`,`WALK_IN`), add-on package codes, lockdown flag, max key count; eKiosk reads it at bootstrap and gates its mode menu; admin SDUI page edits it |
 | Corporate admin provisioning | `GET/PUT /v1/properties/{property_id}/companies/{profile_id}/admin-provisioning` | SSO-free first-admin onboarding: `requires_provisioning` = no IdP (`preferences.sso_provider`) AND no bound ADMIN; `PUT` idempotently binds the resolved-or-created traveler as `ADMIN` and stamps `preferences.provisioned_admin_at` (event `hotel8:pms:company:admin_provisioned`) |
 | Corporate availability (rate-mix) | `POST /v1/properties/{property_id}/corporate-availability` | rate-mix policy: with a `company_profile_id` in the request, ONLY negotiated plans linked to that company (`preferences.negotiated_rate_plan_ids`) are returned - public plans are withheld (never leak, never fallback); same availability math as the public search |
 
@@ -308,7 +308,7 @@ stateDiagram-v2
   (`bill8:payments:charges:write`). There is no separate
   `/v1/authorizations` endpoint.
 
-**Admin/RFU**: `/v1/admin/ui/{page}` (14 RFW pages - domain pages + settings
+**Admin/RFU**: `/v1/admin/ui/{page}` (14 SDUI pages - domain pages + settings
 + kiosk-config + the corporate-accounts page), `/v1/admin/{resource}`
 data endpoints for the domain pages (reservations, frontdesk, housekeeping,
 rates, blocks, events, profiles, reports, settings, companies,
@@ -464,7 +464,7 @@ graph TD
   binds verified on the real schema, plus the reservation edit and walk-in
   handlers. Skipped (not failed) when `HOTEL8_PMS_DATABASE_URL` is unset, so
   DB-free CI still runs.
-- **E2E (UI-only)**: through Dash/BFF proxy - admin RFW pages, reservation
+- **E2E (UI-only)**: through Dash/BFF proxy - admin SDUI pages, reservation
   lifecycle in the browser. No direct SQL in test setup.
 - Deliberately NOT tested here: platform token issuance, Shield engine
   internals, TLS posture - covered by the platform test strategy.

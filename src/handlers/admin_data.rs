@@ -3,11 +3,11 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Hotel8:PMS
 // SPDX-License-Identifier: Apache-2.0
 
-//! Admin data + form-submit endpoints - the live backends behind the RFW admin
+//! Admin data + form-submit endpoints - the live backends behind the SDUI admin
 //! pages (`/v1/admin/ui/{page}` declares `data_endpoint: /v1/admin/{resource}`).
 //!
 //! Contract: `services/pms/DESIGN.md` §4 "Admin/RFU" - table GETs return
-//! RLS-filtered JSON for the RFW DataTable; submit aliases (POST create,
+//! RLS-filtered JSON for the SDUI DataTable; submit aliases (POST create,
 //! POST-alias updates/deletes) reuse the public domain handlers so admin and
 //! staff paths share one business rule set. Scope enforcement (Shield step 5):
 //! each resource carries its `read` (GET) / `write` (POST) action - the same
@@ -42,7 +42,7 @@ pub struct PmsAdminSubmit(
     get,
     path = "/v1/admin/{property_id}/{resource}",
     responses(
-        (status = 200, description = "OK - resource-polymorphic admin read for the RFW DataTable. Shapes per resource: table resources (reservations, frontdesk, housekeeping, rates, blocks, events, profiles, companies, company_users, negotiated_rates) return {items: [row objects whose cells are all strings]} with per-resource column sets - reservations: id/confirmation_number/guest_name/status/check_in/check_out/num_rooms; frontdesk: id/confirmation_number/guest_name/status/room/checked_in_at; housekeeping: room_number/fo_status/status/assigned_to; rates: id/rate_plan_code/rate_plan_name/rate_category/currency_code/active/min_los/negotiated; blocks: id/block_code/block_name/blocked_rooms/status/start_date/end_date; events: id/event_code/event_name/event_type/status/start_date/end_date/expected_attendees; profiles: id/profile_type/guest_name/email/company_name/loyalty_number/vip_status; companies: id/company_name/email/sso_provider/credit_approvals; company_users: id/role_at_company/is_default/traveler_name/email; negotiated_rates: id/rate_plan_code/rate_plan_name/rate_category/currency_code/active/linked_companies. reports returns a JSON array of {date, reservations, guests}. settings returns {property_code, property_name, timezone, currency_code, languages}. overview returns {arrivals_today, departures_today, in_house, dirty_rooms}.", body = PmsAdminData),
+        (status = 200, description = "OK - resource-polymorphic admin read for the SDUI DataTable. Shapes per resource: table resources (reservations, frontdesk, housekeeping, rates, blocks, events, profiles, companies, company_users, negotiated_rates) return {items: [row objects whose cells are all strings]} with per-resource column sets - reservations: id/confirmation_number/guest_name/status/check_in/check_out/num_rooms; frontdesk: id/confirmation_number/guest_name/status/room/checked_in_at; housekeeping: room_number/fo_status/status/assigned_to; rates: id/rate_plan_code/rate_plan_name/rate_category/currency_code/active/min_los/negotiated; blocks: id/block_code/block_name/blocked_rooms/status/start_date/end_date; events: id/event_code/event_name/event_type/status/start_date/end_date/expected_attendees; profiles: id/profile_type/guest_name/email/company_name/loyalty_number/vip_status; companies: id/company_name/email/sso_provider/credit_approvals; company_users: id/role_at_company/is_default/traveler_name/email; negotiated_rates: id/rate_plan_code/rate_plan_name/rate_category/currency_code/active/linked_companies. reports returns a JSON array of {date, reservations, guests}. settings returns {property_code, property_name, timezone, currency_code, languages}. overview returns {arrivals_today, departures_today, in_house, dirty_rooms}.", body = PmsAdminData),
         (status = 401, description = "Not authenticated"),
         (status = 403, description = "Forbidden"),
         (status = 404, description = "Unknown admin resource"),
@@ -51,7 +51,7 @@ pub struct PmsAdminSubmit(
     tag = "pms-admin",
 )]
 
-/// `GET /v1/admin/{resource}` - admin data for the RFW tables. Each resource
+/// `GET /v1/admin/{resource}` - admin data for the SDUI tables. Each resource
 /// maps to its Shield `read` action; unknown resources 404.
 pub async fn get_admin_data(
     State(state): State<AppState>,
@@ -251,7 +251,7 @@ pub async fn get_admin_data(
     tag = "pms-admin",
 )]
 
-/// `POST /v1/admin/{resource}` - form-submit aliases. The RFW renderer only
+/// `POST /v1/admin/{resource}` - form-submit aliases. The SDUI renderer only
 /// POSTs; each alias calls the SAME public domain handler (shared business
 /// rules), so the admin surface can create/update/delete exactly what staff
 /// can.
@@ -360,7 +360,7 @@ pub async fn submit_admin_data(
 }
 
 /// `(property_id, company_profile_id)` for the corporate admin aliases - the
-/// RFW form posts the profile id as a body field, the route supplies the
+/// SDUI form posts the profile id as a body field, the route supplies the
 /// property. 400 when the field is missing.
 fn corporate_pair(
     property_id: uuid::Uuid,
@@ -425,7 +425,7 @@ fn action_for(resource: &str, write: bool) -> Result<&'static str, (StatusCode, 
 }
 
 /// Run a column-list query bound to the property and return `{"items": [...]}`
-/// with the declared column names - the RFW DataTable contract (string cells;
+/// with the declared column names - the SDUI DataTable contract (string cells;
 /// `NULL` → empty string).
 async fn admin_rows(
     conn: &mut sqlx::PgConnection,

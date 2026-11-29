@@ -149,10 +149,10 @@ pub fn routes(
 ) -> axum::Router<crate::handlers::AppState> {
     router
         .route("/v1/health", get(handlers::health))
-        // ── Admin UI (RFW) ─────────────────────────────────────────────────
+        // ── Admin UI (SDUI) ─────────────────────────────────────────────────
         .route("/v1/admin/ui/{*page}", get(crate::admin_ui::get_admin_ui))
         // Admin data + form-submit endpoints (pms/DESIGN.md §4 Admin/RFU):
-        // live JSON for the RFW tables; POST aliases reuse the public
+        // live JSON for the SDUI tables; POST aliases reuse the public
         // domain handlers. NOTE: registered under the property scope - Dash
         // proxies with {property_id} in the path (registration data_endpoint
         // is /v1/admin/{resource} relative to the property root).

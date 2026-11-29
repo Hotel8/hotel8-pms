@@ -1136,7 +1136,7 @@ CREATE POLICY pms_fb_rls ON pms.feedback USING (property_id IN (SELECT id FROM p
 CREATE SCHEMA IF NOT EXISTS pms;
 
 -- ── Kiosk terminal configuration - one row per property ─────────────────────
--- eKiosk reads this at bootstrap to gate its mode menu; the admin RFW
+-- eKiosk reads this at bootstrap to gate its mode menu; the admin SDUI
 -- settings page edits it. Lockdown freezes the terminal at the attract loop.
 CREATE TABLE IF NOT EXISTS pms.kiosk_config (
     property_id     UUID PRIMARY KEY REFERENCES pms.properties(id),
