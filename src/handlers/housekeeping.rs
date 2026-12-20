@@ -32,7 +32,7 @@ pub async fn list_housekeeping_tasks(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<HkBoardList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -40,7 +40,7 @@ pub async fn list_housekeeping_tasks(
         sentin8::shield::EvalTarget::new("hotel8:pms:housekeeping:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, room_number, floor, building, housekeeping_status, front_office_status, last_cleaned_at, last_inspected_at FROM pms.rooms WHERE property_id = $1 AND housekeeping_status IN ('DIRTY', 'CLEAN', 'INSPECTED') ORDER BY CASE housekeeping_status WHEN 'DIRTY' THEN 1 WHEN 'CLEAN' THEN 2 ELSE 3 END, room_number")
@@ -91,7 +91,7 @@ pub async fn update_housekeeping_status(
     Path((property_id, room_number)): Path<(uuid::Uuid, String)>,
     Json(req): Json<HkStatusChangeRequest>,
 ) -> Result<Json<HkStatusResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -99,7 +99,7 @@ pub async fn update_housekeeping_status(
         sentin8::shield::EvalTarget::new("hotel8:pms:housekeeping:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let status = req.status.as_str();
@@ -174,7 +174,7 @@ pub async fn create_task(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<HkTaskCreateRequest>,
 ) -> Result<Json<HkTaskCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -182,7 +182,7 @@ pub async fn create_task(
         sentin8::shield::EvalTarget::new("hotel8:pms:housekeeping:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let room_number = req.room_number.as_deref();
@@ -226,7 +226,7 @@ pub async fn list_tasks(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<HkTaskList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -234,7 +234,7 @@ pub async fn list_tasks(
         sentin8::shield::EvalTarget::new("hotel8:pms:housekeeping:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let status_filter = params.get("status").and_then(|v| v.as_str());
@@ -284,7 +284,7 @@ pub async fn update_task(
     Path((property_id, task_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<HkTaskUpdateRequest>,
 ) -> Result<Json<HkTaskUpdateResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -292,7 +292,7 @@ pub async fn update_task(
         sentin8::shield::EvalTarget::new("hotel8:pms:housekeeping:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let new_status = req.status.as_str();
@@ -336,7 +336,7 @@ pub async fn get_forecast(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<HousekeepingForecast>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -344,7 +344,7 @@ pub async fn get_forecast(
         sentin8::shield::EvalTarget::new("hotel8:pms:housekeeping:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let today = chrono::Utc::now().date_naive();

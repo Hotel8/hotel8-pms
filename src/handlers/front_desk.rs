@@ -37,7 +37,7 @@ pub async fn check_in(
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<CheckInRequest>,
 ) -> Result<Json<FrontDeskMoveResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -45,7 +45,7 @@ pub async fn check_in(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -135,7 +135,7 @@ pub async fn check_out(
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<CheckOutRequest>,
 ) -> Result<Json<FrontDeskMoveResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -143,7 +143,7 @@ pub async fn check_out(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -234,7 +234,7 @@ pub async fn list_in_house(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<InHouseList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -242,7 +242,7 @@ pub async fn list_in_house(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, confirmation_number, guest_profile_id, room_type_id, assigned_room_number, arrival_date, departure_date, num_adults, num_children FROM pms.reservations WHERE property_id = $1 AND status = 'CHECKED_IN' ORDER BY assigned_room_number")
@@ -289,7 +289,7 @@ pub async fn pre_check_in(
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<PreCheckInRequest>,
 ) -> Result<Json<PreCheckInResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -297,7 +297,7 @@ pub async fn pre_check_in(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let arrival_time = req.arrival_time;
@@ -342,7 +342,7 @@ pub async fn revert_check_in(
     headers: axum::http::HeaderMap,
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -350,7 +350,7 @@ pub async fn revert_check_in(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let res = sqlx::query("SELECT status, assigned_room_number FROM pms.reservations WHERE id = $1 AND property_id = $2")
@@ -406,7 +406,7 @@ pub async fn get_messages(
     headers: axum::http::HeaderMap,
     Path((_property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<MessageList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -414,7 +414,7 @@ pub async fn get_messages(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, direction, message_type, content, sender, is_read, created_at FROM pms.reservation_messages WHERE reservation_id = $1 ORDER BY created_at")
@@ -453,7 +453,7 @@ pub async fn send_message(
     Path((_property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<SendMessageRequest>,
 ) -> Result<Json<SentMessage>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -461,7 +461,7 @@ pub async fn send_message(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let content = req.content;
@@ -500,7 +500,7 @@ pub async fn get_service_requests(
     headers: axum::http::HeaderMap,
     Path((_property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<ServiceRequestList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -508,7 +508,7 @@ pub async fn get_service_requests(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, request_type, description, status, assigned_to, created_at, updated_at FROM pms.service_requests WHERE reservation_id = $1 ORDER BY created_at")
@@ -549,7 +549,7 @@ pub async fn create_service_request(
     Path((_property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<CreateServiceRequestRequest>,
 ) -> Result<Json<ServiceRequestCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -557,7 +557,7 @@ pub async fn create_service_request(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let request_type = req.request_type;

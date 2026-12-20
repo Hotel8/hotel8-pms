@@ -36,7 +36,7 @@ pub async fn create_profile(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<ProfileCreateRequest>,
 ) -> Result<Json<ProfileCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -44,7 +44,7 @@ pub async fn create_profile(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let profile_type = req.profile_type.as_str();
@@ -103,7 +103,7 @@ pub async fn list_profiles(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<ProfileList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -111,7 +111,7 @@ pub async fn list_profiles(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, profile_type, vip_status, first_name, last_name, email, phone, company_name, loyalty_number FROM pms.guest_profiles WHERE property_id = $1 ORDER BY last_name, first_name LIMIT 200")
@@ -154,7 +154,7 @@ pub async fn get_profile(
     headers: axum::http::HeaderMap,
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<ProfileDetail>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -162,7 +162,7 @@ pub async fn get_profile(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query("SELECT * FROM pms.guest_profiles WHERE id = $1 AND property_id = $2")
@@ -215,7 +215,7 @@ pub async fn add_preference(
     Path((_property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<AddPreferenceRequest>,
 ) -> Result<Json<PreferenceView>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -223,7 +223,7 @@ pub async fn add_preference(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let pref_type = req.preference_type.as_str();
@@ -258,7 +258,7 @@ pub async fn list_preferences(
     headers: axum::http::HeaderMap,
     Path((_property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<PreferenceList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -266,7 +266,7 @@ pub async fn list_preferences(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, preference_type, preference_code, preference_value FROM pms.guest_preferences WHERE profile_id = $1 ORDER BY preference_type, preference_code")
@@ -300,7 +300,7 @@ pub async fn remove_preference(
     headers: axum::http::HeaderMap,
     Path((_property_id, _profile_id, pref_id)): Path<(uuid::Uuid, uuid::Uuid, uuid::Uuid)>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -308,7 +308,7 @@ pub async fn remove_preference(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     sqlx::query("DELETE FROM pms.guest_preferences WHERE id = $1")
@@ -340,7 +340,7 @@ pub async fn link_loyalty(
     Path((_property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<LinkLoyaltyRequest>,
 ) -> Result<Json<LoyaltyLinkResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -348,7 +348,7 @@ pub async fn link_loyalty(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let loyalty_number = req.loyalty_number.as_str();
@@ -383,7 +383,7 @@ pub async fn get_stay_history(
     headers: axum::http::HeaderMap,
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<StayHistoryList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -391,7 +391,7 @@ pub async fn get_stay_history(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, confirmation_number, arrival_date, departure_date, status, num_adults, num_children, assigned_room_number FROM pms.reservations WHERE guest_profile_id = $1 AND property_id = $2 ORDER BY arrival_date DESC LIMIT 100")
@@ -435,7 +435,7 @@ pub async fn merge_profiles(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<MergeProfilesRequest>,
 ) -> Result<Json<MergeProfilesResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -443,7 +443,7 @@ pub async fn merge_profiles(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let source_id = req.source_profile_id;
@@ -545,7 +545,7 @@ pub async fn set_loyalty_number(
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<SetLoyaltyNumberRequest>,
 ) -> Result<Json<LoyaltyNumberSet>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     // Step 5 - Shield decides. The profile-creation proxy-back also touches
     // the loyalty member; the mirror permit for this action is keyed on the
     // pms profile-write scope (the loyalty grant rides the caller's live
@@ -557,7 +557,7 @@ pub async fn set_loyalty_number(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let loyalty_number = req.loyalty_number;

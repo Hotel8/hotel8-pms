@@ -88,7 +88,7 @@ pub async fn search_availability(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<PropertyAvailability>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -96,7 +96,7 @@ pub async fn search_availability(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -257,7 +257,7 @@ pub async fn corporate_availability(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<CorporateAvailabilityRequest>,
 ) -> Result<Json<CorporateAvailability>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -265,7 +265,7 @@ pub async fn corporate_availability(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -391,7 +391,7 @@ pub async fn get_packages(
     headers: axum::http::HeaderMap,
     Path(_property_id): Path<uuid::Uuid>,
 ) -> Result<Json<PackageList>, (StatusCode, String)> {
-    let _a = auth::verify_token(&state.config, &headers).await?;
+    let _a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &_a,
@@ -399,7 +399,7 @@ pub async fn get_packages(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&_a);
+    let env_id = crate::auth::resolve_request_env(&_a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT DISTINCT package_code, package_name FROM pms.packages WHERE property_id = $1 ORDER BY package_code")
@@ -434,7 +434,7 @@ pub async fn get_guarantee_policies(
     headers: axum::http::HeaderMap,
     Path(_property_id): Path<uuid::Uuid>,
 ) -> Result<Json<GuaranteePolicyList>, (StatusCode, String)> {
-    let _a = auth::verify_token(&_state.config, &headers).await?;
+    let _a = auth::verify(&_state.workload_registry, &_state.config, &headers).await?;
     crate::policy::require(
         &_state.policy,
         &_a,
@@ -480,7 +480,7 @@ pub async fn search_availability_org(
     headers: axum::http::HeaderMap,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<OrgAvailability>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -488,7 +488,7 @@ pub async fn search_availability_org(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let arrival = params

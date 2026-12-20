@@ -53,7 +53,7 @@ pub async fn update_reservation(
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<ReservationUpdateRequest>,
 ) -> Result<Json<hotel8::pms::contracts::ReservationResponse>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -61,7 +61,7 @@ pub async fn update_reservation(
         sentin8::shield::EvalTarget::new("hotel8:pms:reservation:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -155,7 +155,7 @@ pub async fn create_walk_in(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<WalkInRequest>,
 ) -> Result<Json<WalkInCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -163,7 +163,7 @@ pub async fn create_walk_in(
         sentin8::shield::EvalTarget::new("hotel8:pms:reservation:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -285,7 +285,7 @@ pub async fn list_company_payment_methods(
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<CompanyPaymentMethodList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -293,7 +293,7 @@ pub async fn list_company_payment_methods(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let approved_only = params.get("approved_only").and_then(|v| v.as_str()) == Some("true");
@@ -340,7 +340,7 @@ pub async fn create_company_payment_method(
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<CompanyPaymentMethodInput>,
 ) -> Result<Json<CompanyPaymentMethod>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -348,7 +348,7 @@ pub async fn create_company_payment_method(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -436,7 +436,7 @@ pub async fn list_company_users(
     headers: axum::http::HeaderMap,
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<CompanyUserList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -444,7 +444,7 @@ pub async fn list_company_users(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(
@@ -501,7 +501,7 @@ pub async fn create_company_user(
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<CompanyUserInput>,
 ) -> Result<Json<CompanyUserBound>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -509,7 +509,7 @@ pub async fn create_company_user(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -576,7 +576,7 @@ pub async fn list_companies_for_traveler(
     headers: axum::http::HeaderMap,
     Path((property_id, traveler_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<TravelerCompanyList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -584,7 +584,7 @@ pub async fn list_companies_for_traveler(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(
@@ -633,7 +633,7 @@ pub async fn get_kiosk_config(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<KioskConfig>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -641,7 +641,7 @@ pub async fn get_kiosk_config(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = kiosk_config_row(&mut conn, property_id, env_id).await?;
@@ -669,7 +669,7 @@ pub async fn update_kiosk_config(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<KioskConfigUpdate>,
 ) -> Result<Json<KioskConfig>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -677,7 +677,7 @@ pub async fn update_kiosk_config(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 
@@ -747,7 +747,7 @@ pub async fn get_company_admin_provisioning(
     headers: axum::http::HeaderMap,
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<AdminProvisioningStatus>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -755,7 +755,7 @@ pub async fn get_company_admin_provisioning(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let cp = sqlx::query("SELECT id, company_name, preferences FROM pms.guest_profiles WHERE id = $1 AND property_id = $2 AND profile_type = 'COMPANY'")
@@ -810,7 +810,7 @@ pub async fn provision_company_admin(
     Path((property_id, profile_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<ProvisionAdminRequest>,
 ) -> Result<Json<AdminProvisioningResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -818,7 +818,7 @@ pub async fn provision_company_admin(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
 

@@ -25,7 +25,7 @@ use uuid::Uuid;
 
 use crate::auth;
 use crate::event_emit::{emit_tx, Publisher};
-use crate::handlers::{resolve_org_env, set_tenant_context, AppState};
+use crate::handlers::{set_tenant_context, AppState};
 
 // ── Digital keys ──────────────────────────────────────────────────────────
 #[utoipa::path(
@@ -48,7 +48,7 @@ pub async fn list_digital_keys(
     Path(property_id): Path<Uuid>,
     Query(params): Query<serde_json::Value>,
 ) -> Result<Json<DigitalKeyList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -56,7 +56,7 @@ pub async fn list_digital_keys(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:read"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     let res_id = params
@@ -116,7 +116,7 @@ pub async fn issue_digital_key(
     Path(property_id): Path<Uuid>,
     Json(req): Json<IssueDigitalKeyRequest>,
 ) -> Result<Json<IssuedKeyList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -124,7 +124,7 @@ pub async fn issue_digital_key(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     let res_id = req.reservation_id;
@@ -253,7 +253,7 @@ async fn transition_key(
     key_id: Uuid,
     target: &str,
 ) -> Result<Json<DigitalKeyTransitionResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -261,7 +261,7 @@ async fn transition_key(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     // Legal transitions: INACTIVE → ACTIVE; ACTIVE → REVOKED. Anything else
@@ -337,7 +337,7 @@ pub async fn get_folio_by_room(
     Path(property_id): Path<Uuid>,
     Query(params): Query<serde_json::Value>,
 ) -> Result<Json<RoomFolioView>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -345,7 +345,7 @@ pub async fn get_folio_by_room(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:read"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     let room = params
@@ -469,7 +469,7 @@ pub async fn get_boarding_pass(
     headers: axum::http::HeaderMap,
     Path((property_id, res_id)): Path<(Uuid, Uuid)>,
 ) -> Result<Json<BoardingPass>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -477,7 +477,7 @@ pub async fn get_boarding_pass(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:read"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     let res = sqlx::query(
@@ -554,7 +554,7 @@ pub async fn submit_feedback(
     Path(property_id): Path<Uuid>,
     Json(req): Json<SubmitFeedbackRequest>,
 ) -> Result<Json<FeedbackView>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -562,7 +562,7 @@ pub async fn submit_feedback(
         sentin8::shield::EvalTarget::new("hotel8:pms:reservation:write"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     let res_id = req.reservation_id;
@@ -625,7 +625,7 @@ pub async fn get_feedback(
     Path(property_id): Path<Uuid>,
     Query(params): Query<serde_json::Value>,
 ) -> Result<Json<FeedbackLookup>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -633,7 +633,7 @@ pub async fn get_feedback(
         sentin8::shield::EvalTarget::new("hotel8:pms:reservation:read"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     let res_id = params
@@ -690,7 +690,7 @@ pub async fn list_payment_methods(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<Uuid>,
 ) -> Result<Json<GuestPaymentMethodList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -698,7 +698,7 @@ pub async fn list_payment_methods(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:read"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(
@@ -739,7 +739,7 @@ pub async fn create_payment_method(
     Path(property_id): Path<Uuid>,
     Json(req): Json<CreateGuestPaymentMethodRequest>,
 ) -> Result<Json<GuestPaymentMethod>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -747,7 +747,7 @@ pub async fn create_payment_method(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     if req.payment_method_id.is_empty() {
@@ -808,7 +808,7 @@ pub async fn delete_payment_method(
     headers: axum::http::HeaderMap,
     Path((property_id, method_id)): Path<(Uuid, Uuid)>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -816,7 +816,7 @@ pub async fn delete_payment_method(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
     let res = sqlx::query(
@@ -875,7 +875,7 @@ pub async fn link_reservation_guest(
     Path((property_id, res_id)): Path<(Uuid, Uuid)>,
     Json(req): Json<LinkGuestRequest>,
 ) -> Result<Json<LinkGuestResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -883,7 +883,7 @@ pub async fn link_reservation_guest(
         sentin8::shield::EvalTarget::new("hotel8:pms:profile:write"),
     )
     .await?;
-    let env_id = resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     set_tenant_context(&mut conn, env_id).await;
 

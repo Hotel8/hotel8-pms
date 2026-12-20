@@ -30,7 +30,7 @@ pub async fn create_event(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<EventCreateRequest>,
 ) -> Result<Json<EventCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -38,7 +38,7 @@ pub async fn create_event(
         sentin8::shield::EvalTarget::new("hotel8:pms:event:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let event_code = format!("EVT-{}", chrono::Utc::now().format("%Y%m%d%H%M%S"));
@@ -93,7 +93,7 @@ pub async fn list_events(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<EventSummaryList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -101,7 +101,7 @@ pub async fn list_events(
         sentin8::shield::EvalTarget::new("hotel8:pms:event:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, event_code, event_name, event_type, start_date, end_date, status, expected_attendees FROM pms.events WHERE property_id = $1 ORDER BY start_date DESC")

@@ -40,6 +40,10 @@ pub struct AppState {
     /// Shared Sentin8:Policy admin surface - same engine
     /// instance the request path evaluates.
     pub admin: sentin8::shield::admin::SharedAdminState,
+    /// Certificate-workload map: the hotel services call PMS with their
+    /// workload certificate and NO bearer, so the handlers need this map to
+    /// resolve their identity.
+    pub workload_registry: sentin8::auth::workload_registry::WorkloadMap,
 }
 
 /// Set the RLS tenant context on a connection (transaction-local).
@@ -66,12 +70,6 @@ pub async fn set_tenant_context_ext(
         .bind(auth.claims.sentin8_auth_user_uuid())
         .execute(conn)
         .await;
-}
-
-pub fn resolve_org_env(auth: &AuthContext) -> uuid::Uuid {
-    // env_id is the sole tenant key (globally unique). org_id has been
-    // removed from all hotel8 tables - RLS context is set via env_id alone.
-    auth.env_id()
 }
 
 pub fn err_db(e: sqlx::Error) -> (axum::http::StatusCode, String) {

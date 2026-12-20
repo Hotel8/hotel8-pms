@@ -28,7 +28,7 @@ pub async fn create_property(
     headers: axum::http::HeaderMap,
     Json(req): Json<PropertyCreate>,
 ) -> Result<Json<Property>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -36,7 +36,7 @@ pub async fn create_property(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query_as::<_, PropertyRow>(
@@ -84,7 +84,7 @@ pub async fn list_properties(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
 ) -> Result<Json<Vec<Property>>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -92,7 +92,7 @@ pub async fn list_properties(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows =
@@ -121,7 +121,7 @@ pub async fn get_property(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<Property>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -129,7 +129,7 @@ pub async fn get_property(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query_as::<_, PropertyRow>("SELECT * FROM pms.properties WHERE id = $1")
@@ -162,7 +162,7 @@ pub async fn update_property(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<PropertyCreate>,
 ) -> Result<Json<Property>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -170,7 +170,7 @@ pub async fn update_property(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query_as::<_, PropertyRow>(
@@ -218,7 +218,7 @@ pub async fn delete_property(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -226,7 +226,7 @@ pub async fn delete_property(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let _ = sqlx::query("DELETE FROM pms.properties WHERE id = $1")

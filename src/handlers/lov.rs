@@ -28,7 +28,7 @@ pub async fn list_lov(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<LovList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -36,7 +36,7 @@ pub async fn list_lov(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, lov_type, lov_code, lov_value, is_active, sort_order FROM pms.lov WHERE property_id = $1 ORDER BY lov_type, sort_order")
@@ -77,7 +77,7 @@ pub async fn create_lov(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<LovCreateRequest>,
 ) -> Result<Json<LovRow>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -85,7 +85,7 @@ pub async fn create_lov(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query("INSERT INTO pms.lov (property_id, lov_type, lov_code, lov_value, is_active, sort_order) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, lov_type, lov_code, lov_value, is_active, sort_order")
@@ -135,7 +135,7 @@ pub async fn list_lov_by_type(
     headers: axum::http::HeaderMap,
     Path((property_id, lov_type)): Path<(uuid::Uuid, String)>,
 ) -> Result<Json<LovEntryList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -143,7 +143,7 @@ pub async fn list_lov_by_type(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, lov_code, lov_value, is_active FROM pms.lov WHERE property_id = $1 AND lov_type = $2 AND is_active = true ORDER BY sort_order")

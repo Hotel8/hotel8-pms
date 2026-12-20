@@ -27,7 +27,7 @@ pub async fn graphql(
     headers: axum::http::HeaderMap,
     Json(req): Json<serde_json::Value>,
 ) -> Result<Json<GraphQlResponse>, (StatusCode, String)> {
-    let _a = auth::verify_token(&state.config, &headers).await?;
+    let _a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &_a,

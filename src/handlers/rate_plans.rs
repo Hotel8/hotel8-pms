@@ -35,7 +35,7 @@ pub async fn create_rate_plan(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<RatePlanCreate>,
 ) -> Result<Json<RatePlan>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -43,7 +43,7 @@ pub async fn create_rate_plan(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query(
@@ -100,7 +100,7 @@ pub async fn list_rate_plans(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<Vec<RatePlan>>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -108,7 +108,7 @@ pub async fn list_rate_plans(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows =
@@ -138,7 +138,7 @@ pub async fn get_rate_plan(
     headers: axum::http::HeaderMap,
     Path((property_id, plan_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<RatePlan>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -146,7 +146,7 @@ pub async fn get_rate_plan(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query("SELECT * FROM pms.rate_plans WHERE id = $1 AND property_id = $2")
@@ -209,7 +209,7 @@ pub async fn create_rate_schedule(
     Path((_property_id, plan_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<ScheduleCreateRequest>,
 ) -> Result<Json<ScheduleCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -217,7 +217,7 @@ pub async fn create_rate_schedule(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let room_type_id: uuid::Uuid = req.room_type_id;
@@ -293,7 +293,7 @@ pub async fn list_rate_schedules(
     headers: axum::http::HeaderMap,
     Path((_property_id, plan_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<ScheduleList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -301,7 +301,7 @@ pub async fn list_rate_schedules(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, room_type_id, start_date, end_date, days_of_week, rate_amount::text as rate_amount, rate_amount_single::text as rate_amount_single, rate_amount_double::text as rate_amount_double, package_code FROM pms.rate_schedules WHERE rate_plan_id = $1 ORDER BY start_date")
@@ -341,7 +341,7 @@ pub async fn delete_rate_schedule(
     headers: axum::http::HeaderMap,
     Path((_property_id, _plan_id, schedule_id)): Path<(uuid::Uuid, uuid::Uuid, uuid::Uuid)>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -349,7 +349,7 @@ pub async fn delete_rate_schedule(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     sqlx::query("DELETE FROM pms.rate_schedules WHERE id = $1")
@@ -381,7 +381,7 @@ pub async fn create_package(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<PackageCreateRequest>,
 ) -> Result<Json<PackageCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -389,7 +389,7 @@ pub async fn create_package(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let package_code = req.package_code.as_str();
@@ -437,7 +437,7 @@ pub async fn list_packages(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<PackageDetailList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -445,7 +445,7 @@ pub async fn list_packages(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, package_code, package_name, quantity, price::text as price, per_stay, is_active FROM pms.packages WHERE property_id = $1 ORDER BY package_code")
@@ -484,7 +484,7 @@ pub async fn list_negotiated_rate_plans(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<NegotiatedRatePlanList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -492,7 +492,7 @@ pub async fn list_negotiated_rate_plans(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(
@@ -544,7 +544,7 @@ pub async fn link_negotiated_rate_to_company(
     Path((property_id, rate_plan_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<LinkCompanyRequest>,
 ) -> Result<Json<LinkCompanyResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -552,7 +552,7 @@ pub async fn link_negotiated_rate_to_company(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let company_uuid = req.company_profile_id;
@@ -609,7 +609,7 @@ pub async fn validate_promo_code(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<PromoValidateRequest>,
 ) -> Result<Json<PromoValidation>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -617,7 +617,7 @@ pub async fn validate_promo_code(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let promo_code = req.promo_code.as_str();

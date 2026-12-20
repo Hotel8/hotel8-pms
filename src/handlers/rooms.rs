@@ -36,7 +36,7 @@ pub async fn create_room_type(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<RoomTypeCreate>,
 ) -> Result<Json<RoomType>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -44,7 +44,7 @@ pub async fn create_room_type(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query(
@@ -91,7 +91,7 @@ pub async fn list_room_types(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<Vec<RoomType>>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -99,7 +99,7 @@ pub async fn list_room_types(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(
@@ -129,7 +129,7 @@ pub async fn delete_room_type(
     headers: axum::http::HeaderMap,
     Path((property_id, type_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -137,7 +137,7 @@ pub async fn delete_room_type(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     sqlx::query("DELETE FROM pms.room_types WHERE id = $1 AND property_id = $2")
@@ -170,7 +170,7 @@ pub async fn create_room(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<RoomCreate>,
 ) -> Result<Json<Room>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -178,7 +178,7 @@ pub async fn create_room(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query(
@@ -226,7 +226,7 @@ pub async fn list_rooms(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<Vec<Room>>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -234,7 +234,7 @@ pub async fn list_rooms(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT * FROM pms.rooms WHERE property_id = $1 ORDER BY room_number")
@@ -265,7 +265,7 @@ pub async fn update_room_status(
     Path((property_id, room_number)): Path<(uuid::Uuid, String)>,
     Json(req): Json<RoomStatusUpdate>,
 ) -> Result<Json<Room>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -273,7 +273,7 @@ pub async fn update_room_status(
         sentin8::shield::EvalTarget::new("hotel8:pms:frontdesk:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let fo = req
@@ -407,7 +407,7 @@ pub async fn get_inventory(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<InventoryList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -415,7 +415,7 @@ pub async fn get_inventory(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let start_date = params
@@ -466,7 +466,7 @@ pub async fn update_sell_limit(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<SellLimitUpdateRequest>,
 ) -> Result<Json<SellLimitResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -474,7 +474,7 @@ pub async fn update_sell_limit(
         sentin8::shield::EvalTarget::new("hotel8:pms:inventory:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let room_type_id: uuid::Uuid = req.room_type_id;
@@ -529,7 +529,7 @@ pub async fn create_item(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<ItemCreateRequest>,
 ) -> Result<Json<ItemView>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -537,7 +537,7 @@ pub async fn create_item(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let item_code = req.item_code;
@@ -594,7 +594,7 @@ pub async fn list_items(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<ItemList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -602,7 +602,7 @@ pub async fn list_items(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(
@@ -647,7 +647,7 @@ pub async fn update_item(
     Path((property_id, item_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<ItemUpdateRequest>,
 ) -> Result<Json<ItemView>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -655,7 +655,7 @@ pub async fn update_item(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let item_name = req.item_name;
@@ -719,7 +719,7 @@ pub async fn delete_item(
     headers: axum::http::HeaderMap,
     Path((property_id, item_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -727,7 +727,7 @@ pub async fn delete_item(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let res = sqlx::query("DELETE FROM pms.items WHERE id = $1 AND property_id = $2")

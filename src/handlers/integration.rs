@@ -46,7 +46,7 @@ pub async fn process_payment_via_payments(
     Path((_property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<PaymentProcessRequest>,
 ) -> Result<Json<PaymentProcessResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -54,7 +54,7 @@ pub async fn process_payment_via_payments(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     // B3: the charge is immutable at Bill8:Payments (PCI: no raw card
     // data passes through PMS - the caller supplies a payment_method_token).
     let payment_method_token: String = req.payment_method_token;
@@ -120,7 +120,7 @@ pub async fn post_to_ledger(
     Path((_property_id, _res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<LedgerPostRequest>,
 ) -> Result<Json<LedgerPostResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -128,7 +128,7 @@ pub async fn post_to_ledger(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     // B3: the double-entry movement is posted at Bill8:Ledger via
     // POST /v1/balance-transactions (balance-id legs). The ids are
     // resolved from the env's folio-settlement accounts.
@@ -232,7 +232,7 @@ pub async fn upload_property_image(
     Path(_property_id): Path<uuid::Uuid>,
     Json(req): Json<UploadImageRequest>,
 ) -> Result<Json<UploadImageResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -240,7 +240,7 @@ pub async fn upload_property_image(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     // B3: the image goes to Sentin8:Storage via the shared client - the
     // request body (base64 content) is decoded and PUT to the env namespace.
     let image_type: String = req.image_type;
@@ -313,7 +313,7 @@ pub async fn send_notification(
     Path(_property_id): Path<uuid::Uuid>,
     Json(req): Json<SendNotificationRequest>,
 ) -> Result<Json<SendNotificationResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -321,7 +321,7 @@ pub async fn send_notification(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     // DBX: the email is SENT through Sentin8:Post's send API
     // (`POST /v1/send`, `sentin8:post:send` - alignment doc §12). No
     // vertical ever writes Post's durability tables: the retired
@@ -381,7 +381,7 @@ pub async fn get_rate_limit_config(
     headers: axum::http::HeaderMap,
     Path(_property_id): Path<uuid::Uuid>,
 ) -> Result<Json<RateLimitConfig>, (StatusCode, String)> {
-    let _a = auth::verify_token(&_state.config, &headers).await?;
+    let _a = auth::verify(&_state.workload_registry, &_state.config, &headers).await?;
     crate::policy::require(
         &_state.policy,
         &_a,
@@ -418,7 +418,7 @@ pub async fn get_audit_log(
     Path(_property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<AuditLogList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -426,7 +426,7 @@ pub async fn get_audit_log(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     // DBX: read-back is served from the LOCAL journal/table only - a vertical
@@ -475,7 +475,7 @@ pub async fn verify_pci_compliance(
     headers: axum::http::HeaderMap,
     Path(_property_id): Path<uuid::Uuid>,
 ) -> Result<Json<PciCompliance>, (StatusCode, String)> {
-    let _a = auth::verify_token(&_state.config, &headers).await?;
+    let _a = auth::verify(&_state.workload_registry, &_state.config, &headers).await?;
     crate::policy::require(
         &_state.policy,
         &_a,
@@ -515,7 +515,7 @@ pub async fn start_sentin8_flow_workflow(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<FlowWorkflowStartRequest>,
 ) -> Result<Json<FlowWorkflowStarted>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -523,7 +523,7 @@ pub async fn start_sentin8_flow_workflow(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let workflow_type = req.workflow_type;
     let workflow_id = uuid::Uuid::new_v4();
     emit_on_pool(&state.pool, env_id, "hotel8:pms:flow:workflow_started", serde_json::json!({ "property_id": property_id, "workflow_id": workflow_id, "workflow_type": &workflow_type }),
@@ -557,7 +557,7 @@ pub async fn invoke_sentin8_func_module(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<FuncInvokeRequest>,
 ) -> Result<Json<FuncInvokeResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -565,7 +565,7 @@ pub async fn invoke_sentin8_func_module(
         sentin8::shield::EvalTarget::new("hotel8:pms:rate:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let module_name = req.module_name;
     let invocation_id = uuid::Uuid::new_v4();
     emit_on_pool(&state.pool, env_id, "hotel8:pms:func:module_invoked", serde_json::json!({ "property_id": property_id, "invocation_id": invocation_id, "module_name": &module_name }),
@@ -605,7 +605,7 @@ pub async fn send_sentin8_post_email(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<PostEmailRequest>,
 ) -> Result<Json<PostEmailQueued>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -613,7 +613,7 @@ pub async fn send_sentin8_post_email(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     // DBX: sent via Post's send API (`sentin8:post:send`); the audit
     // journal row below rides the same transaction - never a platform-DB
     // insert. CERTFREE-4V: the boot-built `pms-post` certificate

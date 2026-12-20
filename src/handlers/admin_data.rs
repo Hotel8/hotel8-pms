@@ -59,7 +59,7 @@ pub async fn get_admin_data(
     Path(property_id): Path<uuid::Uuid>,
     Path(resource): Path<String>,
 ) -> Result<Json<PmsAdminData>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     let action = action_for(&resource, false)?;
     crate::policy::require(
         &state.policy,
@@ -68,7 +68,7 @@ pub async fn get_admin_data(
         sentin8::shield::EvalTarget::new(action),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     match resource.as_str() {
@@ -261,7 +261,7 @@ pub async fn submit_admin_data(
     Path((property_id, resource)): Path<(uuid::Uuid, String)>,
     Json(req): Json<PmsAdminSubmit>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     let action = action_for(&resource, true)?;
     crate::policy::require(
         &state.policy,

@@ -37,7 +37,7 @@ pub async fn create_block(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<BlockCreateRequest>,
 ) -> Result<Json<BlockCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -45,7 +45,7 @@ pub async fn create_block(
         sentin8::shield::EvalTarget::new("hotel8:pms:block:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let block_code = format!("BLK-{}", chrono::Utc::now().format("%Y%m%d%H%M%S"));
@@ -99,7 +99,7 @@ pub async fn list_blocks(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<BlockList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -107,7 +107,7 @@ pub async fn list_blocks(
         sentin8::shield::EvalTarget::new("hotel8:pms:block:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, block_code, block_name, start_date, end_date, blocked_rooms, picked_up, released_until, status FROM pms.blocks WHERE property_id = $1 ORDER BY start_date DESC")
@@ -152,7 +152,7 @@ pub async fn update_block_status(
     Path((property_id, block_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<BlockStatusChange>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -160,7 +160,7 @@ pub async fn update_block_status(
         sentin8::shield::EvalTarget::new("hotel8:pms:block:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let new_status = req.status.as_str();
@@ -223,7 +223,7 @@ pub async fn get_next_statuses(
     headers: axum::http::HeaderMap,
     Path((property_id, block_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<BlockNextStatuses>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -231,7 +231,7 @@ pub async fn get_next_statuses(
         sentin8::shield::EvalTarget::new("hotel8:pms:block:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query(
@@ -282,7 +282,7 @@ pub async fn create_posting_master(
     headers: axum::http::HeaderMap,
     Path((property_id, block_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<PostingMasterCreated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -290,7 +290,7 @@ pub async fn create_posting_master(
         sentin8::shield::EvalTarget::new("hotel8:pms:block:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     // Create a reservation that serves as the posting master for the block
@@ -337,7 +337,7 @@ pub async fn get_available_spaces(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<FunctionSpaceList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -345,7 +345,7 @@ pub async fn get_available_spaces(
         sentin8::shield::EvalTarget::new("hotel8:pms:event:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let min_capacity: i32 = params
@@ -405,7 +405,7 @@ pub async fn get_event_resources(
     headers: axum::http::HeaderMap,
     Path((_property_id, event_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<EventResourceList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -413,7 +413,7 @@ pub async fn get_event_resources(
         sentin8::shield::EvalTarget::new("hotel8:pms:event:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query("SELECT id, resource_type, resource_name, quantity, cost::text as cost, notes FROM pms.event_resources WHERE event_id = $1 ORDER BY resource_type")
@@ -451,7 +451,7 @@ pub async fn update_event_resources(
     Path((_property_id, event_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<EventResourceUpdate>,
 ) -> Result<Json<EventResourceUpdateResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -459,7 +459,7 @@ pub async fn update_event_resources(
         sentin8::shield::EvalTarget::new("hotel8:pms:event:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let mut added: Vec<EventResourceAdded> = Vec::new();

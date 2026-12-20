@@ -39,7 +39,7 @@ pub async fn get_occupancy_report(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<OccupancyReport>, (StatusCode, String)> {
-    let _a = auth::verify_token(&state.config, &headers).await?;
+    let _a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &_a,
@@ -47,7 +47,7 @@ pub async fn get_occupancy_report(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&_a);
+    let env_id = crate::auth::resolve_request_env(&_a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let start = params
@@ -95,7 +95,7 @@ pub async fn get_revenue_report(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<RevenueReport>, (StatusCode, String)> {
-    let _a = auth::verify_token(&state.config, &headers).await?;
+    let _a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &_a,
@@ -103,7 +103,7 @@ pub async fn get_revenue_report(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&_a);
+    let env_id = crate::auth::resolve_request_env(&_a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let start = params
@@ -149,7 +149,7 @@ pub async fn get_property_config(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<PropertyConfig>, (StatusCode, String)> {
-    let _a = auth::verify_token(&state.config, &headers).await?;
+    let _a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &_a,
@@ -157,7 +157,7 @@ pub async fn get_property_config(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&_a);
+    let env_id = crate::auth::resolve_request_env(&_a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query("SELECT id, property_code, property_name, timezone, currency_code, languages FROM pms.properties WHERE id = $1")
@@ -197,7 +197,7 @@ pub async fn end_of_day(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<EndOfDayResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -205,7 +205,7 @@ pub async fn end_of_day(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let business_date = chrono::Utc::now().date_naive();
@@ -352,7 +352,7 @@ pub async fn get_reservation_summary(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<ReservationSummaryReport>, (StatusCode, String)> {
-    let _a = auth::verify_token(&state.config, &headers).await?;
+    let _a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &_a,
@@ -360,7 +360,7 @@ pub async fn get_reservation_summary(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&_a);
+    let env_id = crate::auth::resolve_request_env(&_a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let start = params
@@ -408,7 +408,7 @@ pub async fn create_async_job(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<AsyncJobRequest>,
 ) -> Result<(StatusCode, [(String, String); 1], String), (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -416,7 +416,7 @@ pub async fn create_async_job(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let module = req.module.as_str();
@@ -453,7 +453,7 @@ pub async fn get_async_status(
     headers: axum::http::HeaderMap,
     Path(job_id): Path<uuid::Uuid>,
 ) -> Result<Json<AsyncJobStatus>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -461,7 +461,7 @@ pub async fn get_async_status(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query("SELECT module, operation, status, error_message, created_at, completed_at FROM pms.async_jobs WHERE id = $1")
@@ -504,7 +504,7 @@ pub async fn get_async_result(
     headers: axum::http::HeaderMap,
     Path(job_id): Path<uuid::Uuid>,
 ) -> Result<Json<AsyncJobResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -512,7 +512,7 @@ pub async fn get_async_result(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query("SELECT status, result, error_message FROM pms.async_jobs WHERE id = $1")
@@ -666,7 +666,7 @@ async fn create_module_async_job(
     operation: &str,
     req: serde_json::Value,
 ) -> Result<(StatusCode, [(String, String); 1], String), (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -674,7 +674,7 @@ async fn create_module_async_job(
         sentin8::shield::EvalTarget::new("hotel8:pms:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let row = sqlx::query("INSERT INTO pms.async_jobs (property_id, module, operation, status, input_data) VALUES ($1, $2, $3, 'IN_PROGRESS', $4) RETURNING id")
@@ -712,7 +712,7 @@ pub async fn get_external_system_config(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<ExternalSystemConfig>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -720,7 +720,7 @@ pub async fn get_external_system_config(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     // Return external system delivery config (webhook URLs, retry settings)
@@ -770,7 +770,7 @@ pub async fn update_external_system_config(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<serde_json::Value>,
 ) -> Result<Json<UpdateAcknowledgement>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -778,7 +778,7 @@ pub async fn update_external_system_config(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     emit_on_pool(
         &state.pool,
         env_id,
@@ -812,7 +812,7 @@ pub async fn get_property_modules(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<PropertyModuleList>, (StatusCode, String)> {
-    let _a = auth::verify_token(&state.config, &headers).await?;
+    let _a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &_a,
@@ -820,7 +820,7 @@ pub async fn get_property_modules(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&_a);
+    let env_id = crate::auth::resolve_request_env(&_a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let _ = property_id;
@@ -864,7 +864,7 @@ pub async fn update_property_modules(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<PropertyModuleList>,
 ) -> Result<Json<UpdateAcknowledgement>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -872,7 +872,7 @@ pub async fn update_property_modules(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let req_value = serde_json::to_value(&req).unwrap_or_default();
     emit_on_pool(
         &state.pool,
@@ -907,7 +907,7 @@ pub async fn get_eod_exceptions(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<EodExceptionList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -915,7 +915,7 @@ pub async fn get_eod_exceptions(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     // Find EOD runs that failed (status = FAILED or IN_PROGRESS with no completed_at)
@@ -961,7 +961,7 @@ pub async fn retry_eod(
     headers: axum::http::HeaderMap,
     Path((property_id, eod_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<EodRetryResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -969,7 +969,7 @@ pub async fn retry_eod(
         sentin8::shield::EvalTarget::new("hotel8:pms:admin"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     // Get the failed EOD run
@@ -1084,7 +1084,7 @@ pub async fn get_guest_history_report(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<GuestHistoryReport>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -1092,7 +1092,7 @@ pub async fn get_guest_history_report(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let limit: i64 = params.get("limit").and_then(|v| v.as_i64()).unwrap_or(100);
@@ -1150,7 +1150,7 @@ pub async fn get_housekeeping_analysis_report(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<HousekeepingAnalysisReport>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -1158,7 +1158,7 @@ pub async fn get_housekeeping_analysis_report(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(
@@ -1216,7 +1216,7 @@ pub async fn get_sales_catering_report(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<SalesCateringReport>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -1224,7 +1224,7 @@ pub async fn get_sales_catering_report(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(
@@ -1285,7 +1285,7 @@ pub async fn get_channel_performance_report(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<ChannelPerformanceReport>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -1293,7 +1293,7 @@ pub async fn get_channel_performance_report(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let start = params
@@ -1350,7 +1350,7 @@ pub async fn get_market_segment_report(
     Path(property_id): Path<uuid::Uuid>,
     axum::extract::Query(params): axum::extract::Query<serde_json::Value>,
 ) -> Result<Json<MarketSegmentReport>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -1358,7 +1358,7 @@ pub async fn get_market_segment_report(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let start = params
@@ -1414,7 +1414,7 @@ pub async fn get_rate_analysis_report(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<RateAnalysisReport>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -1422,7 +1422,7 @@ pub async fn get_rate_analysis_report(
         sentin8::shield::EvalTarget::new("hotel8:pms:report:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let rows = sqlx::query(

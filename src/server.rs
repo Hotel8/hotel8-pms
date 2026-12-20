@@ -124,6 +124,26 @@ pub async fn build_state(
     // DCR registration here.
     let policy_engine = core.admin.policy.clone();
 
+    // Certificate-workload map (the Bank8:Ledger precedent): the hotel
+    // services call PMS with their workload certificate and NO bearer, so
+    // the handlers need this map to resolve their identity.
+    // Fail-open-with-warning at boot: the bearer path keeps serving while
+    // token-free calls fail closed until the next boot.
+    let workload_registry = match sentin8::auth::workload_registry::WorkloadMap::boot_load(
+        "hotel8:pms",
+    )
+    .await
+    {
+        Ok(map) => map,
+        Err(e) => {
+            tracing::warn!(
+                error = %e,
+                "pms: workload registry map unavailable at boot - certificate-workload calls fail-closed until next boot"
+            );
+            sentin8::auth::workload_registry::WorkloadMap::boot_load_empty("hotel8:pms")
+        }
+    };
+
     let state = AppState {
         config: Arc::new(config),
         pool: core.pool.clone(),
@@ -135,6 +155,7 @@ pub async fn build_state(
             policy: policy_engine,
             auth_client: Arc::new(core.config.sentin8_auth_client.clone()),
         },
+        workload_registry,
     };
 
     Ok(state)

@@ -34,7 +34,7 @@ pub async fn get_folio(
     headers: axum::http::HeaderMap,
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<FolioResponse>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -42,7 +42,7 @@ pub async fn get_folio(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let folio = sqlx::query("SELECT * FROM pms.folios WHERE reservation_id = $1 AND property_id = $2 ORDER BY created_at DESC LIMIT 1")
@@ -120,7 +120,7 @@ pub async fn post_charge(
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<ChargePostRequest>,
 ) -> Result<Json<PostedCharge>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -128,7 +128,7 @@ pub async fn post_charge(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let folio = sqlx::query("SELECT id FROM pms.folios WHERE reservation_id = $1 AND property_id = $2 AND status = 'OPEN' ORDER BY created_at DESC LIMIT 1")
@@ -195,7 +195,7 @@ pub async fn post_payment(
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<PaymentPostRequest>,
 ) -> Result<Json<PostedPayment>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -203,7 +203,7 @@ pub async fn post_payment(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let folio = sqlx::query("SELECT id FROM pms.folios WHERE reservation_id = $1 AND property_id = $2 AND status = 'OPEN' ORDER BY created_at DESC LIMIT 1")
@@ -266,7 +266,7 @@ pub async fn generate_folio(
     headers: axum::http::HeaderMap,
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
 ) -> Result<Json<FolioGenerated>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -274,7 +274,7 @@ pub async fn generate_folio(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let folio_number = format!("FOL-{}/{}", chrono::Utc::now().format("%Y%m%d"), res_id);
@@ -319,7 +319,7 @@ pub async fn dispute_charge(
     Path((property_id, res_id)): Path<(uuid::Uuid, uuid::Uuid)>,
     Json(req): Json<DisputeChargeRequest>,
 ) -> Result<Json<DisputeResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -327,7 +327,7 @@ pub async fn dispute_charge(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let charge_id: uuid::Uuid = req.charge_id;
@@ -369,7 +369,7 @@ pub async fn list_transaction_codes(
     headers: axum::http::HeaderMap,
     Path(property_id): Path<uuid::Uuid>,
 ) -> Result<Json<TransactionCodeList>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -377,7 +377,7 @@ pub async fn list_transaction_codes(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     // Check if property has specific transaction codes; if not, return system defaults
@@ -438,7 +438,7 @@ pub async fn validate_voucher(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<VoucherValidateRequest>,
 ) -> Result<Json<VoucherValidation>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -446,7 +446,7 @@ pub async fn validate_voucher(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:read"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let voucher_number = req.voucher_number;
@@ -499,7 +499,7 @@ pub async fn redeem_voucher(
     Path(property_id): Path<uuid::Uuid>,
     Json(req): Json<VoucherRedeemRequest>,
 ) -> Result<Json<VoucherRedeemResult>, (StatusCode, String)> {
-    let a = auth::verify_token(&state.config, &headers).await?;
+    let a = auth::verify(&state.workload_registry, &state.config, &headers).await?;
     crate::policy::require(
         &state.policy,
         &a,
@@ -507,7 +507,7 @@ pub async fn redeem_voucher(
         sentin8::shield::EvalTarget::new("hotel8:pms:cashiering:write"),
     )
     .await?;
-    let env_id = super::resolve_org_env(&a);
+    let env_id = crate::auth::resolve_request_env(&a, &headers)?;
     let mut conn = state.pool.begin().await.map_err(super::err_db)?;
     super::set_tenant_context(&mut conn, env_id).await;
     let voucher_number = req.voucher_number;
