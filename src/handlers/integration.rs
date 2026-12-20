@@ -71,6 +71,7 @@ pub async fn process_payment_via_payments(
     let payment_id = crate::platform_exec::process_payment(
         payments_http,
         &state.config.bill8_payments_url,
+        env_id,
         payment_method_token.clone(),
         amount_f,
         &currency,
@@ -185,6 +186,7 @@ pub async fn post_to_ledger(
     let posting_id = crate::platform_exec::post_to_ledger(
         ledger_http,
         &state.config.bill8_ledger_url,
+        env_id,
         batch_id,
         debit_balance,
         credit_balance,
@@ -339,6 +341,7 @@ pub async fn send_notification(
     };
     let _queued = crate::platform_exec::post_send_email(
         post_http,
+        &env_id.to_string(),
         &recipient,
         &format!("[{}] Reservation notification", template),
         &format!("Notification template {} for {}", template, recipient),
@@ -626,6 +629,7 @@ pub async fn send_sentin8_post_email(
     };
     let queued = crate::platform_exec::post_send_email(
         post_http,
+        &env_id.to_string(),
         &to_address,
         &format!("[{}] Reservation notification", email_type),
         &format!("Notification template {} for {}", email_type, to_address),
