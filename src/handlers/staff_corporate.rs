@@ -724,7 +724,7 @@ pub async fn update_kiosk_config(
     Ok(Json(kiosk_config(&row)))
 }
 
-// ── SSO-free first-admin provisioning (ECRP-3) ─────────────────────────────
+// ── SSO-free first-admin provisioning ─────────────────────────────
 #[utoipa::path(
     get,
     path = "/v1/properties/{property_id}/companies/{profile_id}/admin-provisioning",

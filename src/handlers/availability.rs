@@ -549,7 +549,7 @@ pub async fn search_availability_org(
     }))
 }
 // ═══════════════════════════════════════════════════════════════════════════
-// Tests - pure availability math (H8T-5)
+// Tests - pure availability math
 
 // The formulas mirror `sentin8-hotel8-pms-technical-design.md` §5.5 and the
 // / handler comments; they are exercised DB-free via the service

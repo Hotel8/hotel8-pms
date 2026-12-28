@@ -312,7 +312,7 @@ pub async fn submit_admin_data(
             .await?;
             Ok(Json(serde_json::to_value(resp).unwrap_or_default()))
         }
-        // Corporate admin page (ECRP-2): credit methods + user bindings via
+        // Corporate admin page credit methods + user bindings via
         // the SAME staff handlers (shared business rules, DESIGN.md §4).
         "company_payment_methods" => {
             let body: hotel8::pms::contracts::CompanyPaymentMethodInput =
@@ -405,7 +405,7 @@ fn action_for(resource: &str, write: bool) -> Result<&'static str, (StatusCode, 
         ("events", true) => Ok("hotel8:pms:event:write"),
         ("profiles", false) => Ok("hotel8:pms:profile:read"),
         ("profiles", true) => Ok("hotel8:pms:profile:write"),
-        // Corporate admin page (ECRP-2) - company roster + credit methods +
+        // Corporate admin page - company roster + credit methods +
         // negotiated-rate links ride the profile/rate scopes like their
         // staff-facing counterparts (DESIGN.md §4).
         ("companies", false) => Ok("hotel8:pms:profile:read"),

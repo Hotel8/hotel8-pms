@@ -209,7 +209,7 @@ pub async fn get_admin_ui(
                 method: FormMethod::Put,
             }))
             .build(),
-        // Corporate account admin (ECRP-2) - company roster + credit methods
+        // Corporate account admin - company roster + credit methods
         // + traveler users + negotiated-rate links (pms/DESIGN.md §4).
         "corporate" => AdminPage::new("Corporate Accounts")
             .widget(SduiWidget::DataTable(WidgetDataTable {

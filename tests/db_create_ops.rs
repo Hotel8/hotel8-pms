@@ -479,7 +479,7 @@ mod create_ops {
 
     #[tokio::test]
     async fn corporate_provisioning_and_rate_mix_roundtrip() {
-        // ECRP-3 + ECRP-5: first-admin provisioning state and the
+        // +: first-admin provisioning state and the
         // company↔negotiated-rate link the corporate-availability filter
         // reads (`preferences.negotiated_rate_plan_ids`).
         let Some(pool) = conn().await else { return };
